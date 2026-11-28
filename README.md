@@ -2,11 +2,14 @@
 
 Android-first Python/Kivy app scaffold for investigating and eventually porting cyberface assets between NBA 2K14 and NBA 2K20 Mobile.
 
-## Current status
-- Select an `.iff` file with a Kivy file chooser
-- Basic file metadata and SHA-256 report
-- No IFF parser or conversion engine implemented yet
-- Conversion button is intentionally disabled until formats are understood and validated
+## Current status (v0.5)
+- Open any file via the Android document picker (originals are never modified)
+- Header-agnostic scan: finds raw DDS, zlib streams (incl. zlib-wrapped DDS) and PNG, with exact byte spans
+- Texture list, preview (pure-Python DXT1/3/5 + RGBA32 decoder), extract to .dds
+- Replace a texture from a .dds or .png (same dimensions/format/mips so the container size is unchanged)
+- Port: convert all textures to a chosen max size/format; save a patched IFF (only if it fits) and/or a ZIP of loose DDS files
+- Validate: re-scan and check every texture
+- NOT done: meshes/other data, and writing the real NBA 2K20 Mobile container. That needs a sample file of that format.
 
 ## Build APK with GitHub Actions
 1. Create a GitHub repository and upload this project so that `buildozer.spec`, `main.py` and `.github/` sit at the **repository root** (the `.github` folder must be at the root or Actions will not run).
