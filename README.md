@@ -21,8 +21,3 @@ Install Buildozer, then run `buildozer android debug` in the project directory.
 2. Add safe parser and preview/export of supported assets.
 3. Implement a target-format adapter for NBA 2K20 Mobile only after target structure is validated.
 4. Add conversion checks, output validation, and backup-preserving export.
-
-
-### Build logs
-
-The GitHub Actions workflow uploads `build.log` as the `Cyberface-Porter-build-log` artifact even if the APK build fails. Download that artifact from the failed workflow run and share the log for troubleshooting.

@@ -27,12 +27,14 @@ jobs:
           (sudo apt-get update && sudo apt-get install -y git zip unzip openjdk-17-jdk build-essential ccache autoconf automake libtool pkg-config cmake libffi-dev libssl-dev zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5) 2>&1 | tee -a cyberface_porter/build.log
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
-      - name: Install Android SDK components (including AIDL)
+      - name: Install Android SDK components
         run: |
           set -o pipefail
-          (sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" && echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH" && echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH") 2>&1 | tee -a cyberface_porter/build.log
+          (sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" && echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH" && echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH" && echo "AIDL path: $ANDROID_HOME/build-tools/35.0.0/aidl" && test -x "$ANDROID_HOME/build-tools/35.0.0/aidl") 2>&1 | tee -a cyberface_porter/build.log
 
       - name: Install Python build tools
         run: |
