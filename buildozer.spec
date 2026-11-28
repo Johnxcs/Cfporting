@@ -7,7 +7,7 @@ source.include_exts = py,kv,png,jpg,txt
 source.exclude_dirs = bin,.buildozer,.github,__pycache__
 source.exclude_patterns = build.log
 version = 0.1.0
-requirements = python3,kivy==2.3.0,pyjnius,android
+requirements = python3==3.11.5,hostpython3==3.11.5,kivy==2.3.0,pyjnius,android
 orientation = portrait
 fullscreen = 0
 
