@@ -17,7 +17,8 @@ android.api = 34
 android.minapi = 23
 android.ndk = 25b
 android.accept_sdk_license = True
-android.archs = arm64-v8a, armeabi-v7a
+# One arch only: p4a recreates its pip venv for each arch and a new pip release breaks that second pass.
+android.archs = arm64-v8a
 # Files are opened with the system document picker, so no storage permission is needed.
 android.allow_backup = True
 
