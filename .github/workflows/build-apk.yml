@@ -16,33 +16,35 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Initialize build log
+      - name: Locate app directory
         run: |
-          mkdir -p cyberface_porter
-          { echo "Cyberface Porter Android build log"; echo "Commit: $GITHUB_SHA"; echo "Runner: $RUNNER_OS"; date -u; echo; } | tee cyberface_porter/build.log
+          if [ -f buildozer.spec ]; then APP_DIR=.; else APP_DIR=cyberface_porter; fi
+          echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
+          test -f "$APP_DIR/buildozer.spec" || { echo "buildozer.spec not found"; exit 1; }
+          { echo "Cyberface Porter Android build log"; echo "Commit: $GITHUB_SHA"; date -u; echo; } | tee "$APP_DIR/build.log"
 
       - name: Install system dependencies
         run: |
           set -o pipefail
-          (sudo apt-get update && sudo apt-get install -y git zip unzip openjdk-17-jdk build-essential ccache autoconf automake libtool pkg-config cmake libffi-dev libssl-dev zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5) 2>&1 | tee -a cyberface_porter/build.log
+          (sudo apt-get update && sudo apt-get install -y git zip unzip openjdk-17-jdk build-essential ccache autoconf automake libtool pkg-config cmake libffi-dev libssl-dev zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5) 2>&1 | tee -a "$APP_DIR/build.log"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+      - name: Cache buildozer SDK/NDK
+        uses: actions/cache@v4
         with:
-          packages: 'platform-tools'
-
-      - name: Install Android SDK components
-        run: |
-          set -o pipefail
-          (sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" && echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH" && echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH" && echo "AIDL path: $ANDROID_HOME/build-tools/35.0.0/aidl" && test -x "$ANDROID_HOME/build-tools/35.0.0/aidl") 2>&1 | tee -a cyberface_porter/build.log
+          path: |
+            ~/.buildozer
+            ${{ env.APP_DIR }}/.buildozer
+          key: buildozer-${{ hashFiles(format('{0}/buildozer.spec', env.APP_DIR)) }}
 
       - name: Install Python build tools
         run: |
           set -o pipefail
-          (python -m pip install --upgrade pip setuptools wheel && python -m pip install buildozer Cython==0.29.36) 2>&1 | tee -a cyberface_porter/build.log
+          (python -m pip install --upgrade pip setuptools wheel && python -m pip install buildozer "Cython<3.1") 2>&1 | tee -a "$APP_DIR/build.log"
 
       - name: Build debug APK
-        working-directory: cyberface_porter
+        working-directory: ${{ env.APP_DIR }}
+        env:
+          BUILDOZER_WARN_ON_ROOT: "0"
         run: |
           set -o pipefail
           buildozer -v android debug 2>&1 | tee -a build.log
@@ -52,7 +54,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Cyberface-Porter-debug-apk
-          path: cyberface_porter/bin/*.apk
+          path: ${{ env.APP_DIR }}/bin/*.apk
           if-no-files-found: error
 
       - name: Upload build log (always)
@@ -60,6 +62,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Cyberface-Porter-build-log
-          path: cyberface_porter/build.log
+          path: ${{ env.APP_DIR }}/build.log
           if-no-files-found: warn
           retention-days: 14

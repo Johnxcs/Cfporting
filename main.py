@@ -4,7 +4,7 @@ from kivy.utils import platform
 from kivy.clock import Clock
 from kivy.properties import StringProperty
 from pathlib import Path
-import os, struct, hashlib
+import os, hashlib
 
 KV = '''
 BoxLayout:
@@ -78,26 +78,88 @@ class PorterApp(App):
     def build(self):
         return Builder.load_string(KV)
 
+    # ---------- file selection ----------
     def choose_file(self):
-        # Kivy file chooser fallback; Android users can browse files accessible to the app.
+        if platform == 'android':
+            self._android_pick()
+        else:
+            self._desktop_pick()
+
+    def _set_chosen(self, path, label=None):
+        self.chosen = path
+        self.selected_file = label or path
+        self.report = 'File selected. Tap ANALYZE FILE to inspect basic metadata.'
+
+    def _desktop_pick(self):
         from kivy.uix.filechooser import FileChooserListView
         from kivy.uix.popup import Popup
-        chooser = FileChooserListView(path=os.path.expanduser('~'), filters=['*.iff', '*.IFF'],
-                                     size_hint=(1, 1))
-        box = __import__('kivy.uix.boxlayout', fromlist=['BoxLayout']).BoxLayout(orientation='vertical')
-        box.add_widget(chooser)
+        from kivy.uix.boxlayout import BoxLayout
         from kivy.uix.button import Button
+        chooser = FileChooserListView(path=os.path.expanduser('~'), filters=['*.iff', '*.IFF'])
+        box = BoxLayout(orientation='vertical')
+        box.add_widget(chooser)
         btn = Button(text='Use selected file', size_hint_y=None, height='48dp')
         box.add_widget(btn)
         pop = Popup(title='Choose cyberface IFF', content=box, size_hint=(.95, .9))
+
         def accept(_):
             if chooser.selection:
-                self.chosen = chooser.selection[0]
-                self.selected_file = self.chosen
-                self.report = 'File selected. Tap ANALYZE FILE to inspect basic metadata.'
+                self._set_chosen(chooser.selection[0])
                 pop.dismiss()
         btn.bind(on_release=accept)
         pop.open()
+
+    # Android: use the system document picker (works with scoped storage, no
+    # storage permission needed) and copy the picked file into app cache.
+    _REQ = 4242
+
+    def _android_pick(self):
+        from android import activity
+        from jnius import autoclass
+        Intent = autoclass('android.content.Intent')
+        PythonActivity = autoclass('org.kivy.android.PythonActivity')
+        activity.unbind(on_activity_result=self._on_result)
+        activity.bind(on_activity_result=self._on_result)
+        intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+        intent.addCategory(Intent.CATEGORY_OPENABLE)
+        intent.setType('*/*')
+        PythonActivity.mActivity.startActivityForResult(intent, self._REQ)
+
+    def _on_result(self, request_code, result_code, intent):
+        if request_code != self._REQ:
+            return
+        if result_code != -1 or intent is None:  # RESULT_OK == -1
+            return
+        try:
+            from jnius import autoclass
+            PythonActivity = autoclass('org.kivy.android.PythonActivity')
+            ctx = PythonActivity.mActivity
+            resolver = ctx.getContentResolver()
+            uri = intent.getData()
+            name = 'picked.iff'
+            cur = resolver.query(uri, None, None, None, None)
+            if cur is not None:
+                try:
+                    if cur.moveToFirst():
+                        idx = cur.getColumnIndex('_display_name')
+                        if idx >= 0:
+                            name = cur.getString(idx) or name
+                finally:
+                    cur.close()
+            name = os.path.basename(name)
+            dest = os.path.join(str(ctx.getCacheDir().getAbsolutePath()), name)
+            pfd = resolver.openFileDescriptor(uri, 'r')
+            fd = pfd.detachFd()
+            with os.fdopen(fd, 'rb') as src, open(dest, 'wb') as out:
+                while True:
+                    chunk = src.read(1 << 20)
+                    if not chunk:
+                        break
+                    out.write(chunk)
+            Clock.schedule_once(lambda dt: self._set_chosen(dest, name))
+        except Exception as e:
+            err = f'Could not open selected file:\n{e}'
+            Clock.schedule_once(lambda dt: setattr(self, 'report', err))
 
     def analyze(self):
         if not self.chosen:

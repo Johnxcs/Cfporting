@@ -4,16 +4,21 @@ package.name = cyberfaceporter
 package.domain = org.portertools
 source.dir = .
 source.include_exts = py,kv,png,jpg,txt
+source.exclude_dirs = bin,.buildozer,.github,__pycache__
+source.exclude_patterns = build.log
 version = 0.1.0
-requirements = python3,kivy
+requirements = python3,kivy==2.3.0,pyjnius,android
 orientation = portrait
 fullscreen = 0
-android.api = 35
-android.sdk_path = $ANDROID_HOME
-android.ndk = 25b
+
+# Let buildozer manage its own SDK/NDK (avoids unexpanded $ANDROID_HOME and
+# the interactive license prompt that hangs/fails CI builds).
+android.api = 34
 android.minapi = 23
+android.ndk = 25b
+android.accept_sdk_license = True
 android.archs = arm64-v8a, armeabi-v7a
-android.permissions = READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE
+# Files are opened with the system document picker, so no storage permission is needed.
 android.allow_backup = True
 
 [buildozer]

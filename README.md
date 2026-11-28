@@ -9,7 +9,7 @@ Android-first Python/Kivy app scaffold for investigating and eventually porting 
 - Conversion button is intentionally disabled until formats are understood and validated
 
 ## Build APK with GitHub Actions
-1. Create a GitHub repository and upload this project.
+1. Create a GitHub repository and upload this project so that `buildozer.spec`, `main.py` and `.github/` sit at the **repository root** (the `.github` folder must be at the root or Actions will not run).
 2. Push to `main`, or open **Actions → Build Android APK → Run workflow**.
 3. Download the generated APK from the workflow run's Artifacts section.
 
@@ -21,3 +21,8 @@ Install Buildozer, then run `buildozer android debug` in the project directory.
 2. Add safe parser and preview/export of supported assets.
 3. Implement a target-format adapter for NBA 2K20 Mobile only after target structure is validated.
 4. Add conversion checks, output validation, and backup-preserving export.
+
+
+### Build logs
+
+The GitHub Actions workflow uploads `build.log` as the `Cyberface-Porter-build-log` artifact even if the APK build fails. Download that artifact from the failed workflow run and share the log for troubleshooting.
