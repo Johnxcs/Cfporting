@@ -1,0 +1,26 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install build tools
+        run: |
+          sudo apt update
+          sudo apt install -y git zip unzip openjdk-17-jdk build-essential ccache libffi-dev libssl-dev
+          pip install --upgrade pip setuptools wheel buildozer cython==0.29.36
+      - name: Build debug APK
+        run: buildozer android debug
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cyberface-Porter-debug-apk
+          path: bin/*.apk
