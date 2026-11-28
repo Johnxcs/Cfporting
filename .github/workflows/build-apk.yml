@@ -16,28 +16,34 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Initialize build log
+        run: |
+          mkdir -p cyberface_porter
+          { echo "Cyberface Porter Android build log"; echo "Commit: $GITHUB_SHA"; echo "Runner: $RUNNER_OS"; date -u; echo; } | tee cyberface_porter/build.log
+
       - name: Install system dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk build-essential ccache autoconf automake libtool pkg-config cmake libffi-dev libssl-dev zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5
+          set -o pipefail
+          (sudo apt-get update && sudo apt-get install -y git zip unzip openjdk-17-jdk build-essential ccache autoconf automake libtool pkg-config cmake libffi-dev libssl-dev zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5) 2>&1 | tee -a cyberface_porter/build.log
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
       - name: Install Android SDK components (including AIDL)
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          set -o pipefail
+          (sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" && echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH" && echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH") 2>&1 | tee -a cyberface_porter/build.log
 
       - name: Install Python build tools
         run: |
-          python -m pip install --upgrade pip setuptools wheel
-          python -m pip install buildozer Cython==0.29.36
+          set -o pipefail
+          (python -m pip install --upgrade pip setuptools wheel && python -m pip install buildozer Cython==0.29.36) 2>&1 | tee -a cyberface_porter/build.log
 
       - name: Build debug APK
         working-directory: cyberface_porter
-        run: buildozer -v android debug
+        run: |
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee -a build.log
 
       - name: Upload APK artifact
         if: success()
@@ -46,3 +52,12 @@ jobs:
           name: Cyberface-Porter-debug-apk
           path: cyberface_porter/bin/*.apk
           if-no-files-found: error
+
+      - name: Upload build log (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cyberface-Porter-build-log
+          path: cyberface_porter/build.log
+          if-no-files-found: warn
+          retention-days: 14
